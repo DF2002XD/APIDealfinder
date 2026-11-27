@@ -1,0 +1,236 @@
+### Pruebas de la API con el cliente HTTP de IntelliJ IDEA (ejecutar cada petición con el botón verde)
+### Orden recomendado: registro -> presupuesto -> deseo -> compra -> resumen
+
+@host = http://localhost:8080
+
+### 1. Registro (guarda las fichas en variables globales)
+POST {{host}}/auth/registro
+Content-Type: application/json
+
+{ "nombreUsuario": "jugador01", "correo": "jugador@correo.com", "contrasena": "Contrasena123" }
+
+> {%
+  client.global.set("token", response.body.accessToken);
+  client.global.set("refresco", response.body.refreshToken);
+%}
+
+### 2. Inicio de sesión con «Mantener sesión iniciada»
+POST {{host}}/auth/login
+Content-Type: application/json
+
+{ "correo": "jugador@correo.com", "contrasena": "Contrasena123", "mantenerSesion": true }
+
+> {%
+  client.global.set("token", response.body.accessToken);
+  client.global.set("refresco", response.body.refreshToken);
+%}
+
+### 3. Renovar la sesión (la ficha de renovación anterior deja de valer)
+POST {{host}}/auth/refrescar
+Content-Type: application/json
+
+{ "refreshToken": "{{refresco}}" }
+
+> {%
+  client.global.set("token", response.body.accessToken);
+  client.global.set("refresco", response.body.refreshToken);
+%}
+
+### 4. Solicitar un código de recuperación (10 minutos, un solo uso)
+POST {{host}}/auth/recuperar
+Content-Type: application/json
+
+{ "correo": "jugador@correo.com" }
+
+### Alias en inglés usado por Android
+POST {{host}}/api/auth/recover
+Content-Type: application/json
+
+{ "correo": "jugador@correo.com" }
+
+### 5. Restablecer contraseña con el código recibido por correo
+POST {{host}}/auth/restablecer
+Content-Type: application/json
+
+{ "correo": "jugador@correo.com", "codigo": "123456", "nuevaContrasena": "OtraContrasena456" }
+
+### Alias en inglés usado por Android
+POST {{host}}/api/auth/reset
+Content-Type: application/json
+
+{ "correo": "jugador@correo.com", "codigo": "123456", "nuevaContrasena": "OtraContrasena456" }
+
+### 6. Perfil
+GET {{host}}/usuarios/me
+Authorization: Bearer {{token}}
+
+### Ruta de perfil usada por Android
+GET {{host}}/api/user/profile
+Authorization: Bearer {{token}}
+
+### 7. Cambiar moneda y correo
+PUT {{host}}/usuarios/me
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "moneda": "EUR" }
+
+### Actualizar preferencias desde Android
+PUT {{host}}/api/user/preferences
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "moneda": "EUR", "tiendasPreferidas": ["Steam", "Epic Games Store", "Humble Store"] }
+
+### 8. Cambiar contraseña
+PUT {{host}}/usuarios/me/contrasena
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "actual": "Contrasena123", "nueva": "OtraContrasena456" }
+
+### 9. Tiendas favoritas (identificadores de CheapShark: 1 Steam, 25 Epic Games Store, 7 GOG)
+PUT {{host}}/usuarios/me/tiendas
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "tiendaIds": ["1", "7"] }
+
+###
+GET {{host}}/usuarios/me/tiendas
+Authorization: Bearer {{token}}
+
+### 10. Establecer presupuesto mensual (ajustar mes y año)
+POST {{host}}/presupuestos
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "periodo": "MENSUAL", "anio": 2026, "mes": 11, "importe": 80.00, "repetir": true }
+
+### 11. Presupuesto vigente hoy (404 SIN_PRESUPUESTO si no hay)
+GET {{host}}/presupuestos/actual
+Authorization: Bearer {{token}}
+
+### 12. Editar presupuesto (cambiar el 1 por el id real).
+### Si /presupuestos/actual devolvió heredado = true, esto crea el presupuesto de este mes y no toca el original
+PUT {{host}}/presupuestos/1
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "importe": 100.00, "repetir": true }
+
+### 13. Añadir a la lista de deseos
+POST {{host}}/deseos
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "gameId": "332769", "titulo": "Silver Pines", "thumbUrl": "https://ejemplo.com/silver-pines.jpg", "precioReferencia": 22.26 }
+
+###
+GET {{host}}/deseos
+Authorization: Bearer {{token}}
+
+### Ruta de lista de deseos usada por Android
+GET {{host}}/api/wishlist
+Authorization: Bearer {{token}}
+
+### Alternar un juego en la lista de deseos (devuelve enDeseos true/false)
+POST {{host}}/api/wishlist/toggle
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "gameId": "242112", "titulo": "The Quarry Deluxe Edition", "thumbUrl": "https://ejemplo.com/the-quarry.jpg", "precioReferencia": 0.00 }
+
+### 13b. Quitar un juego de la lista por su gameId de CheapShark
+DELETE {{host}}/deseos/juego/332769
+Authorization: Bearer {{token}}
+
+### 14. Marcar como comprado (descuenta del presupuesto y retira el juego de la lista)
+POST {{host}}/compras
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "gameId": "332769", "titulo": "Silver Pines", "tiendaId": "1", "precio": 22.26 }
+
+### 15. Compra que supera el saldo: 409 EXCEDE_PRESUPUESTO; con confirmarExceso = true se registra
+POST {{host}}/compras
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "gameId": "306449", "titulo": "Frosthaven", "tiendaId": "25", "precio": 99.00, "confirmarExceso": true }
+
+### 16. Compras recientes y resumen para el gráfico
+GET {{host}}/compras?limite=5
+Authorization: Bearer {{token}}
+
+###
+GET {{host}}/compras/resumen?anio=2026
+Authorization: Bearer {{token}}
+
+### 17. Cerrar sesión
+POST {{host}}/auth/logout
+Content-Type: application/json
+
+{ "refreshToken": "{{refresco}}" }
+
+### 18. Eliminar la cuenta y todos sus datos (RGPD)
+DELETE {{host}}/usuarios/me
+Authorization: Bearer {{token}}
+
+### 19. Ofertas: las mejores, primera página
+GET {{host}}/ofertas
+Authorization: Bearer {{token}}
+
+### Ruta de ofertas usada por Android
+GET {{host}}/api/deals?query=s&page=0&size=20
+Authorization: Bearer {{token}}
+
+### Filtros de Android: precio máximo cero y solo rebajadas
+GET {{host}}/api/deals?page=0&size=40&maxPrice=0.0&onSale=true
+Authorization: Bearer {{token}}
+
+### Ejemplo combinando búsqueda, tiendas, rango, orden y puntuación mínima
+GET {{host}}/api/deals?page=0&size=40&title=witcher&storeIds=1,7&minPrice=1&maxPrice=40&freeOnly=false&onSale=true&sortBy=Price&desc=false&metacritic=80
+Authorization: Bearer {{token}}
+
+### Página siguiente de ofertas
+GET {{host}}/api/deals?query=s&page=1&size=20
+Authorization: Bearer {{token}}
+
+### 20. Ofertas filtradas: por título, hasta 15 dólares, solo rebajadas, de las tiendas favoritas
+GET {{host}}/ofertas?titulo=witcher&precioMax=15&soloEnOferta=true&soloFavoritas=true&orden=MENOR_PRECIO&tamanio=10
+Authorization: Bearer {{token}}
+
+### 21. Juegos gratis
+GET {{host}}/ofertas?soloGratis=true
+Authorization: Bearer {{token}}
+
+### 22. Comprobar el sentido de cada orden (mirar que salgan lo mejor primero / de menor a mayor precio)
+GET {{host}}/ofertas?orden=MAYOR_DESCUENTO&tamanio=5
+Authorization: Bearer {{token}}
+
+###
+GET {{host}}/ofertas?orden=MENOR_PRECIO&tamanio=5&soloEnOferta=true
+Authorization: Bearer {{token}}
+
+###
+GET {{host}}/ofertas?orden=MAYOR_PRECIO&tamanio=5
+Authorization: Bearer {{token}}
+
+###
+GET {{host}}/ofertas?orden=RECIENTES&tamanio=5
+Authorization: Bearer {{token}}
+
+### 23. Ficha de un juego (cambiar el id por uno de los que devuelve /ofertas)
+GET {{host}}/juegos/102249
+Authorization: Bearer {{token}}
+
+### Ruta de ficha de juego usada por Android
+GET {{host}}/api/deals/102249
+Authorization: Bearer {{token}}
+
+### 24. Tiendas disponibles
+GET {{host}}/tiendas
+
+### Ruta de tiendas usada por Android (pública, no necesita token)
+GET {{host}}/api/stores

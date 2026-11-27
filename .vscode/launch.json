@@ -1,0 +1,13 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "type": "java",
+      "name": "Launch DealFinder API (Gmail)",
+      "request": "launch",
+      "mainClass": "com.example.apidealfinder.ApidealfinderApplication",
+      "projectName": "apidealfinder",
+      "args": "--spring.profiles.active=gmail"
+    }
+  ]
+}
