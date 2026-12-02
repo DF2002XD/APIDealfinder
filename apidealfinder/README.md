@@ -47,8 +47,8 @@ Central) o a la última estable de la serie 4.1.
 | Método y ruta | Descripción | Sesión |
 |---|---|---|
 | POST /auth/registro, /api/auth/register | Alta; devuelve fichas y datos de la cuenta | No |
-| POST /auth/login | Inicio de sesión; `mantenerSesion` alarga la ficha de renovación (30 días frente a 1) | No |
-| POST /auth/refrescar | Cambia la ficha de renovación por otras nuevas | No |
+| POST /auth/login | Inicio de sesión; `mantenerSesion` fija la duración máxima de la sesión (30 días frente a 1) | No |
+| POST /auth/refrescar | Rota las fichas de renovación sin ampliar la fecha límite de la sesión | No |
 | POST /auth/logout | Revoca la ficha de renovación | No |
 | POST /auth/recuperar | Envía un código de seis cifras (responde igual exista o no el correo) | No |
 | POST /auth/restablecer | Fija la contraseña nueva con el código recibido por correo | No |

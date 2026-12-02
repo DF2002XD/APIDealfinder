@@ -4,10 +4,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -16,13 +18,16 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import com.example.apidealfinder.config.JwtProperties;
 import com.example.apidealfinder.config.RecuperacionProperties;
+import com.example.apidealfinder.dto.LoginRequest;
 import com.example.apidealfinder.exception.ApiException;
+import com.example.apidealfinder.model.Sesion;
 import com.example.apidealfinder.model.TokenRecuperacion;
 import com.example.apidealfinder.model.Usuario;
 import com.example.apidealfinder.repository.SesionRepository;
 import com.example.apidealfinder.repository.TokenRecuperacionRepository;
 import com.example.apidealfinder.repository.UsuarioRepository;
 import com.example.apidealfinder.security.JwtService;
+import com.example.apidealfinder.security.Tokens;
 import com.example.apidealfinder.service.AuthService;
 import com.example.apidealfinder.service.MailService;
 
@@ -113,6 +118,31 @@ class AuthServiceRecoveryTest {
 
 		assertThat(recuperacion.isUsado()).isTrue();
 		verify(sesiones, org.mockito.Mockito.never()).revocarTodas(usuario.getId());
+	}
+
+	@Test
+	void mantenerSesionDuraTreintaDiasDesdeElLoginAunqueSeRenueve() {
+		Usuario usuario = usuario();
+		when(usuarios.findByCorreo(usuario.getCorreo())).thenReturn(Optional.of(usuario));
+
+		var login = servicio.login(new LoginRequest(usuario.getCorreo(), "ContrasenaAnterior123", true));
+
+		var captorInicial = org.mockito.ArgumentCaptor.forClass(Sesion.class);
+		verify(sesiones).save(captorInicial.capture());
+		Sesion sesionInicial = captorInicial.getValue();
+		LocalDateTime fechaInicio = sesionInicial.getFechaCreacion();
+		LocalDateTime caducaEn = sesionInicial.getCaducaEn();
+		assertThat(Duration.between(fechaInicio, caducaEn)).isEqualTo(Duration.ofDays(30));
+
+		when(sesiones.findByHuellaToken(Tokens.huella(login.refreshToken()))).thenReturn(Optional.of(sesionInicial));
+		servicio.refrescar(login.refreshToken());
+
+		var captorRenovada = org.mockito.ArgumentCaptor.forClass(Sesion.class);
+		verify(sesiones, times(2)).save(captorRenovada.capture());
+		Sesion sesionRenovada = captorRenovada.getAllValues().get(1);
+		assertThat(sesionRenovada.getFechaCreacion()).isEqualTo(fechaInicio);
+		assertThat(sesionRenovada.getCaducaEn()).isEqualTo(caducaEn);
+		assertThat(sesionInicial.isRevocado()).isTrue();
 	}
 
 	private Usuario usuario() {

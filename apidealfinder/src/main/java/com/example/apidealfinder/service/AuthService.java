@@ -69,11 +69,11 @@ public class AuthService {
 	@Transactional
 	public AuthRespuesta refrescar(String refreshToken) {
 		Sesion s = sesiones.findByHuellaToken(Tokens.huella(refreshToken)).orElseThrow(AuthService::sesionNoValida);
-		if (s.isRevocado() || s.getCaducaEn().isBefore(LocalDateTime.now())) {
+		if (s.isRevocado() || !s.getCaducaEn().isAfter(LocalDateTime.now())) {
 			throw sesionNoValida();
 		}
 		s.setRevocado(true);
-		return emitir(s.getUsuario(), s.isLarga());
+		return emitir(s.getUsuario(), s.isLarga(), s.getFechaCreacion(), s.getCaducaEn());
 	}
 
 	@Transactional
@@ -121,14 +121,20 @@ public class AuthService {
 	}
 
 	private AuthRespuesta emitir(Usuario u, boolean larga) {
-		String refresco = Tokens.aleatorio();
 		LocalDateTime ahora = LocalDateTime.now();
+		long dias = larga ? jwtPropiedades.refreshDiasLarga() : jwtPropiedades.refreshDiasCorta();
+		LocalDateTime caducaEn = ahora.plusDays(dias);
+		return emitir(u, larga, ahora, caducaEn);
+	}
+
+	private AuthRespuesta emitir(Usuario u, boolean larga, LocalDateTime fechaCreacion, LocalDateTime caducaEn) {
+		String refresco = Tokens.aleatorio();
 		Sesion s = new Sesion();
 		s.setUsuario(u);
 		s.setHuellaToken(Tokens.huella(refresco));
 		s.setLarga(larga);
-		s.setFechaCreacion(ahora);
-		s.setCaducaEn(ahora.plusDays(larga ? jwtPropiedades.refreshDiasLarga() : jwtPropiedades.refreshDiasCorta()));
+		s.setFechaCreacion(fechaCreacion);
+		s.setCaducaEn(caducaEn);
 		sesiones.save(s);
 		return new AuthRespuesta(jwt.crearAccessToken(u.getId(), u.getCorreo()), refresco, jwt.segundosAccessToken(),
 			UsuarioRespuesta.de(u));
