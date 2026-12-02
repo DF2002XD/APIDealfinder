@@ -4,35 +4,116 @@ Servidor propio de la aplicación Android DealFinder PC. Guarda los datos privad
 cuenta, sesiones, presupuestos, lista de deseos, compras y tiendas favoritas. También hace de intermediario con
 [CheapShark](https://apidocs.cheapshark.com) para servir ofertas, fichas de juego y tiendas (ver "Ofertas").
 
+## Resumen rápido
+
+```text
+MySQL -> API Spring Boot (puerto 8080) -> aplicación Android / clientes
+                                      -> CheapShark
+                                      -> Gmail SMTP (opcional)
+```
+
+La API ofrece Swagger/OpenAPI en `http://localhost:8080/swagger-ui/index.html` y el esquema JSON en
+`http://localhost:8080/v3/api-docs`.
+
 ## Requisitos
 
-- JDK 21
-- MySQL 8 instalado y en marcha (se recomienda MySQL Community Server; con MariaDB/XAMPP no está probado)
-- Conexión a internet (la API consulta CheapShark y Maven descarga las dependencias)
-- Maven (se incluye `mvnw` / `mvnw.cmd`)
+- JDK 21.
+- MySQL 8 instalado y en marcha (se recomienda MySQL Community Server; MariaDB/XAMPP no están probados).
+- Conexión a internet para Maven y CheapShark.
+- Maven no es necesario a nivel global: el proyecto incluye `mvnw` y `mvnw.cmd`.
+
+## Configuración inicial de MySQL
+
+1. Arranca el servicio de MySQL.
+2. Abre MySQL Workbench o una consola y ejecuta el script incluido:
+
+   ```powershell
+   Get-Content .\database\crear-base-de-datos.sql | mysql -u root -p
+   ```
+
+   También se puede ejecutar desde MySQL Workbench con el botón de ejecutar todo. El script crea la base
+   `dealfinder` y el usuario local `dealfinder` con contraseña `dealfinder`.
+
+La API puede crear la base y las tablas automáticamente con
+`createDatabaseIfNotExist=true` y `spring.jpa.hibernate.ddl-auto=update`. Las tablas principales son `usuario`,
+`sesion`, `token_recuperacion`, `presupuesto`, `deseo`, `compra` y `tienda_favorita`.
+
+Para vaciar los datos durante las pruebas:
+
+```sql
+DROP DATABASE dealfinder;
+CREATE DATABASE dealfinder CHARACTER SET utf8mb4;
+```
+
+Al reiniciar la API, JPA volverá a crear las tablas.
+
+## Configuración y variables
+
+| Variable o propiedad | Valor predeterminado | Uso |
+|---|---|---|
+| `DB_USER` / `spring.datasource.username` | `root` | Usuario de MySQL |
+| `DB_PASSWORD` / `spring.datasource.password` | vacío | Contraseña de MySQL |
+| `spring.datasource.url` | `jdbc:mysql://localhost:3306/dealfinder?...` | Host, puerto y nombre de base |
+| `JWT_SECRET` / `app.jwt.secreto` | secreto de desarrollo inseguro | Firma de los JWT; mínimo 32 caracteres |
+| `GMAIL_USERNAME` | vacío | Cuenta remitente |
+| `GMAIL_APP_PASSWORD` | vacío | Contraseña de aplicación de Gmail |
+| `cheapshark.user-agent` | contacto de ejemplo | Nombre de la aplicación y correo real de contacto |
+
+Los secretos no deben guardarse en `application.properties`. En desarrollo puedes exportarlos en la terminal antes
+de arrancar.
+
+### Windows PowerShell
+
+```powershell
+$env:DB_USER = "dealfinder"
+$env:DB_PASSWORD = "dealfinder"
+$env:JWT_SECRET = "cambia-esto-por-un-secreto-aleatorio-de-al-menos-32-caracteres"
+.\mvnw.cmd spring-boot:run
+```
+
+Si MySQL usa `root` sin contraseña, no hace falta definir `DB_USER` ni `DB_PASSWORD`. Si está en otro puerto o
+máquina, cambia `spring.datasource.url` en `application.properties`.
+
+### Linux/macOS
+
+```bash
+export DB_USER=dealfinder
+export DB_PASSWORD=dealfinder
+export JWT_SECRET='cambia-esto-por-un-secreto-aleatorio-de-al-menos-32-caracteres'
+./mvnw spring-boot:run
+```
+
+Para generar un secreto aleatorio con OpenSSL:
+
+```bash
+openssl rand -base64 32
+```
+
+En PowerShell, si OpenSSL no está disponible, el secreto puede generarse también con:
+
+```powershell
+[Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
+```
 
 ## Puesta en marcha
 
-1. **Base de datos.** Basta con tener MySQL en marcha: la API crea la base `dealfinder` y sus tablas
-   (`usuario`, `sesion`, `token_recuperacion`, `presupuesto`, `deseo`, `compra`, `tienda_favorita`) al arrancar
-   (`createDatabaseIfNotExist=true` y `spring.jpa.hibernate.ddl-auto=update`).
-   Opcionalmente, `database/crear-base-de-datos.sql` crea la base y un usuario propio `dealfinder` para no usar `root`.
-   En PowerShell no funciona `mysql ... < fichero.sql`; usar `Get-Content database\crear-base-de-datos.sql | mysql -u root -p`,
-   abrir el fichero en MySQL Workbench y ejecutarlo, o lanzar `mysql -u root -p` y dentro `source database/crear-base-de-datos.sql;`.
-2. **Acceso a la base.** La configuración usa `root` sin contraseña. Si MySQL está configurado con otras credenciales,
-   editar `src/main/resources/application.properties`.
-   Si MySQL no está en el puerto 3306, cambiar también `spring.datasource.url`.
-3. **Ficha de acceso.** `JWT_SECRET` (mínimo 32 caracteres) es obligatorio fuera de las pruebas locales.
-4. **CheapShark.** Poner un contacto real en `cheapshark.user-agent`.
-5. **Arrancar.**
-   - Windows (PowerShell): `.\mvnw.cmd spring-boot:run`
+1. Configura MySQL y las variables necesarias.
+2. Arranca con:
+   - Windows: `.\mvnw.cmd spring-boot:run`
    - Linux/macOS: `./mvnw spring-boot:run`
+3. Espera a ver `Started ApidealfinderApplication`. La API escucha en `http://localhost:8080`.
+4. Abre `http://localhost:8080/swagger-ui/index.html` para ver y probar los puntos finales desde el navegador.
+5. También puedes usar `requests.http` con IntelliJ IDEA o Postman.
 
-   (Con el usuario del script SQL, `DB_USER=dealfinder` y `DB_PASSWORD=dealfinder`.)
+En VS Code con la extensión REST Client no se ejecutan los scripts `> {% %}` de `requests.http`; el `accessToken`
+debe copiarse manualmente al siguiente bloque como `Authorization: Bearer <accessToken>`.
 
-   Debe terminar con `Started ApidealfinderApplication` y escuchar en `http://localhost:8080`.
-6. **Probar** con `requests.http` (cliente HTTP de IntelliJ IDEA; en VS Code con la extensión REST Client no se
-   ejecutan los bloques `> {% %}`, así que hay que copiar a mano el `accessToken`) o con Postman.
+Para crear un JAR ejecutable:
+
+```powershell
+.\mvnw.cmd clean package
+java -jar .\target\apidealfinder-0.0.1-SNAPSHOT.jar
+```
 
 Para empezar de cero durante las pruebas: `DROP DATABASE dealfinder;` desde el cliente de MySQL; al arrancar, la API vuelve a crear la base y las tablas.
 
@@ -145,12 +226,26 @@ El perfil `gmail` configura `smtp.gmail.com` con STARTTLS y desactiva el registr
 Para usarlo:
 
 1. Activa la verificación en dos pasos de la cuenta Google y crea una contraseña de aplicación.
-2. Escribe la dirección de Gmail y la contraseña de aplicación (sin espacios) en `src/main/resources/application-gmail-local.properties`.
-   Ese archivo está excluido del control de versiones; no copies sus credenciales a `application.properties`.
-3. Activa el perfil `gmail` en la configuración de ejecución de Spring Boot (por ejemplo, con el argumento `--spring.profiles.active=gmail`) y reinicia.
-   Usa la contraseña de aplicación, no la contraseña normal de Google.
+2. Exporta el remitente y la contraseña de aplicación como variables de entorno:
 
-El remitente se configura con `GMAIL_USERNAME`. Sin el perfil `gmail`, se mantiene el modo de desarrollo actual.
+   ```powershell
+   $env:GMAIL_USERNAME = "tu-cuenta@gmail.com"
+   $env:GMAIL_APP_PASSWORD = "tu-contraseña-de-aplicación-sin-espacios"
+   $env:JWT_SECRET = "un-secreto-diferente-de-al-menos-32-caracteres"
+   .\mvnw.cmd spring-boot:run -- --spring.profiles.active=gmail
+   ```
+
+   También puedes completar `GMAIL_USERNAME` y `GMAIL_APP_PASSWORD` en
+   `src/main/resources/application-gmail-local.properties`. Ese archivo está excluido del control de versiones,
+   pero las variables de entorno son preferibles en equipos compartidos o servidores.
+3. Activa el perfil `gmail` en la configuración de ejecución de Spring Boot (por ejemplo, con el argumento
+   `--spring.profiles.active=gmail`) y reinicia.
+
+Usa la contraseña de aplicación, no la contraseña normal de Google. Sin el perfil `gmail`, se mantiene el modo de
+desarrollo actual y el código de recuperación se escribe en el log.
+
+> Si ya existe una contraseña de aplicación real en una copia anterior del archivo local, revócala en la consola
+> de Google y crea una nueva. No incluyas contraseñas ni secretos en el repositorio.
 
 ## Pruebas
 
