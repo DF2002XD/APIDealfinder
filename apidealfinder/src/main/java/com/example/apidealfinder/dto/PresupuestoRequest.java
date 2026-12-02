@@ -1,9 +1,7 @@
 package com.example.apidealfinder.dto;
 
 import java.math.BigDecimal;
-
 import com.example.apidealfinder.model.Periodo;
-
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.Max;

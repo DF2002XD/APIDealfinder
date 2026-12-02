@@ -1,7 +1,6 @@
 package com.example.apidealfinder.dto;
 
 import java.math.BigDecimal;
-
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotNull;

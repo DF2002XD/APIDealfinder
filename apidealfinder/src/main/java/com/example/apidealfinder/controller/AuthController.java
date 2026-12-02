@@ -6,7 +6,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
-
 import com.example.apidealfinder.dto.AuthRespuesta;
 import com.example.apidealfinder.dto.LoginRequest;
 import com.example.apidealfinder.dto.RecuperarRequest;
@@ -14,7 +13,6 @@ import com.example.apidealfinder.dto.RegistroRequest;
 import com.example.apidealfinder.dto.RestablecerRequest;
 import com.example.apidealfinder.dto.TokenRequest;
 import com.example.apidealfinder.service.AuthService;
-
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 

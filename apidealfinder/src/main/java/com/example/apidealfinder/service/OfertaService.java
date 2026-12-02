@@ -17,11 +17,9 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
-
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-
 import com.example.apidealfinder.cheapshark.CheapSharkClient;
 import com.example.apidealfinder.cheapshark.CheapSharkClient.PaginaCruda;
 import com.example.apidealfinder.cheapshark.TtlCache;

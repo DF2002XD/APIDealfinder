@@ -7,12 +7,10 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
-
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
 import com.example.apidealfinder.dto.ActualizarPerfilRequest;
 import com.example.apidealfinder.dto.CambiarContrasenaRequest;
 import com.example.apidealfinder.dto.PresupuestoRespuesta;
@@ -28,7 +26,6 @@ import com.example.apidealfinder.repository.SesionRepository;
 import com.example.apidealfinder.repository.TiendaFavoritaRepository;
 import com.example.apidealfinder.repository.TokenRecuperacionRepository;
 import com.example.apidealfinder.repository.UsuarioRepository;
-
 import lombok.RequiredArgsConstructor;
 
 @Service

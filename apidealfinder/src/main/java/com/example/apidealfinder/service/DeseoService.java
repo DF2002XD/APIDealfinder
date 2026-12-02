@@ -2,11 +2,9 @@ package com.example.apidealfinder.service;
 
 import java.util.List;
 import java.util.Optional;
-
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
 import com.example.apidealfinder.dto.DeseoRequest;
 import com.example.apidealfinder.dto.DeseoRespuesta;
 import com.example.apidealfinder.dto.DeseoToggleRespuesta;
@@ -14,7 +12,6 @@ import com.example.apidealfinder.exception.ApiException;
 import com.example.apidealfinder.model.Deseo;
 import com.example.apidealfinder.repository.DeseoRepository;
 import com.example.apidealfinder.repository.UsuarioRepository;
-
 import lombok.RequiredArgsConstructor;
 
 @Service

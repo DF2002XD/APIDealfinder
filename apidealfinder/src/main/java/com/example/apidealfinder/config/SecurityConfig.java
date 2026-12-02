@@ -29,6 +29,7 @@ public class SecurityConfig {
 			.formLogin(AbstractHttpConfigurer::disable)
 			.sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 			.authorizeHttpRequests(a -> a
+				.requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**", "/swagger-resources/**", "/webjars/**").permitAll()
 				.requestMatchers("/auth/**", "/api/auth/**").permitAll()
 				.requestMatchers(HttpMethod.GET, "/tiendas", "/api/stores").permitAll()
 				.anyRequest().authenticated())

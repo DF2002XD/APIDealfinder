@@ -8,12 +8,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.IntStream;
-
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
 import com.example.apidealfinder.dto.CompraRequest;
 import com.example.apidealfinder.dto.CompraRespuesta;
 import com.example.apidealfinder.dto.CompraResultado;
@@ -26,7 +24,6 @@ import com.example.apidealfinder.model.Usuario;
 import com.example.apidealfinder.repository.CompraRepository;
 import com.example.apidealfinder.repository.DeseoRepository;
 import com.example.apidealfinder.repository.UsuarioRepository;
-
 import lombok.RequiredArgsConstructor;
 
 @Service

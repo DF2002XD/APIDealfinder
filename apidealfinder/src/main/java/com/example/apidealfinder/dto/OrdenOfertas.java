@@ -1,7 +1,6 @@
 package com.example.apidealfinder.dto;
 
 import org.springframework.http.HttpStatus;
-
 import com.example.apidealfinder.exception.ApiException;
 
 /**

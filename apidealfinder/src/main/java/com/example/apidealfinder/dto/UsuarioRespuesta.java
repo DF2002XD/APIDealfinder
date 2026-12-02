@@ -1,7 +1,6 @@
 package com.example.apidealfinder.dto;
 
 import java.util.List;
-
 import com.example.apidealfinder.model.Usuario;
 
 public record UsuarioRespuesta(Long id, String nombreUsuario, String correo, String moneda, boolean avisosOfertas,
